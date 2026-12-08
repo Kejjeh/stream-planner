@@ -28,3 +28,23 @@ them is the owner's call (an `owner-decision` issue).
   services highlighted, and each pick carries Elsewhere badges. The planner's
   badge in the family index ("On Netflix") is built by screen-family from
   `prices.json` and the brain's providers.
+
+## v2 (2026-12-08): decisions and the family
+
+Built from the ranked feature list (top 13) without a grilling; the numbers
+are in `CONSTS` and are the owner's call (owner-decision issue).
+
+- **Your services** follow the family setting (`Family.getMyServices()`, set
+  on the hub) when it's set; otherwise prices.json's `mine` flags. The page
+  follows a change made in another tab.
+- **What you'd lose / what it adds:** each card counts the picks that none of
+  your other services carry: "Only here, of yours" on a service you pay for,
+  "New to you" on one you don't, with the top five named.
+- **Best pair** (`COMBO_SIZE` 2): the two services whose combined top 40
+  picks (TOP_N x 2) are worth the most; ties go to the cheaper pair.
+- **Rotation** (`ROTATE_MONTHS` 6, `ROTATE_PER_MONTH` 8): one service a
+  month, greedy by the value of its next 8 unplanned picks. A show counts as
+  one pick, like a film. It compares the plan's cost with keeping every
+  service in it for all those months; no total when a price isn't set.
+- **Into the brain:** each card links to the brain's For you filtered to that
+  service (`index.html?service=Name`, one `service=` per alias).

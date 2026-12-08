@@ -92,3 +92,52 @@ test("servicesFor and hoursLabel", () => {
   assert.equal(P.hoursLabel({ filmMinutes: 0, shows: 1 }), "1 show");
   assert.equal(P.hoursLabel({ filmMinutes: 0, shows: 0 }), "");
 });
+
+test("withMine applies the family setting, or leaves prices.json alone", () => {
+  assert.equal(P.withMine(PRICES, null), PRICES);
+  const p = P.withMine(PRICES, { names: ["Netflix", "Peacock"], match: [] });
+  assert.deepEqual(p.services.filter(s => s.mine).map(s => s.name), ["Netflix", "Peacock"]);
+  assert.equal(PRICES.services[1].mine, true);   // the original isn't touched
+  assert.deepEqual(P.withMine(PRICES, { names: [], match: [] }).services.filter(s => s.mine), []);
+});
+
+test("uniquePicks: what you'd lose by dropping yours, what another would add", () => {
+  const prices = P.withMine(PRICES, { names: ["Netflix", "Apple TV"], match: [] });
+  const rows = P.rankServices(SCORED, prices);
+  const u = P.uniquePicks(rows, prices);
+  // Netflix (yours): A only there; B is also on Apple TV.
+  assert.equal(u.get("Netflix").kind, "lose");
+  assert.deepEqual(u.get("Netflix").picks.map(x => x.title.name), ["A"]);
+  assert.deepEqual(u.get("Apple TV").picks.map(x => x.title.name), ["C"]);
+  // Peacock (not yours) adds D.
+  assert.equal(u.get("Peacock").kind, "add");
+  assert.deepEqual(u.get("Peacock").picks.map(x => x.title.name), ["D"]);
+  assert.ok(Math.abs(u.get("Peacock").value - 0.6) < 1e-9);
+});
+
+test("bestCombo: the pair with the most combined value, cheaper on ties", () => {
+  const c = P.bestCombo(SCORED, PRICES);
+  assert.deepEqual(c.names, ["Netflix", "Peacock"]);   // A .8 + B .7 + D .6
+  assert.ok(Math.abs(c.value - 2.1) < 1e-9);
+  assert.ok(Math.abs(c.price - 39.98) < 1e-9);
+  assert.equal(c.strong, 2);
+  const tie = { version: 1, services: [
+    { name: "X", mine: false, ad_free: 10 }, { name: "Y", mine: false, ad_free: 5 }, { name: "Z", mine: false, ad_free: 1 },
+  ] };
+  const sc = [{ title: t("Q", "movie", ["X", "Y", "Z"], 90), score: 0.5 }];
+  assert.deepEqual(P.bestCombo(sc, tie).names, ["Y", "Z"]);
+  assert.equal(P.bestCombo([], PRICES), null);
+});
+
+test("rotationPlan: greedy months, picks used once, costs compared", () => {
+  const plan = P.rotationPlan(SCORED, PRICES, { months: 6, perMonth: 1 });
+  assert.deepEqual(plan.months.map(m => [m.name, m.picks[0].title.name]), [
+    ["Netflix", "A"], ["Netflix", "B"], ["Peacock", "D"], ["Apple TV", "C"],
+  ]);   // stops when nothing is left
+  assert.ok(Math.abs(plan.cost - (19.99 * 2 + 19.99 + 14.99)) < 1e-9);
+  assert.ok(Math.abs(plan.keepAllCost - (19.99 + 19.99 + 14.99) * 4) < 1e-9);
+  const films = P.rotationPlan(SCORED, PRICES, { months: 1, perMonth: 8, kind: "tv" });
+  assert.deepEqual(films.months.map(m => m.name), ["Netflix"]);
+  const unpriced = P.rotationPlan([{ title: t("M", "movie", ["MUBI"], 90), score: 0.5 }], PRICES);
+  assert.equal(unpriced.cost, null);
+});

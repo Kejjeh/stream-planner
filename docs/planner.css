@@ -24,3 +24,10 @@
 .planner-target { margin-bottom: 1rem; }
 .planner-target a { color: var(--fam-accent); }
 .planner-error { color: #ff9f6b; }
+.planner-extra { margin-bottom: 1rem; }
+.planner-extra h2 { margin: 0 0 0.3rem; font: 700 1.1rem/1.2 var(--fam-display); }
+.planner-extra summary { cursor: pointer; }
+.planner-inline { display: inline; }
+.planner-rotation { margin: 0.6rem 0 0.3rem; padding-left: 1.4rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
+.planner-small { font-size: 0.8rem; margin: 0.4rem 0 0; }
+.planner-small a, .planner-extra a { color: var(--fam-accent); }

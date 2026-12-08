@@ -10,7 +10,7 @@
   const STALE_DAYS = 8;
   const state = { kind: "all", tier: "ad_free", open: new Set() };
   const BY_KEY = new Map();
-  let SCORED = [], PRICES = null, LINKS = null, TARGET = null, DATA_AT = null;
+  let SCORED = [], PRICES = null, RAW_PRICES = null, LINKS = null, TARGET = null, DATA_AT = null;
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -49,12 +49,15 @@
     }
     let data;
     try {
-      [data, PRICES] = await Promise.all([getJson(BRAIN + "data.json"), getJson("prices.json")]);
+      [data, RAW_PRICES] = await Promise.all([getJson(BRAIN + "data.json"), getJson("prices.json")]);
     } catch (e) {
       return fail(`Couldn't load the data: ${e.message}.`);
     }
-    const errs = PlannerCore.validatePrices(PRICES);
+    const errs = PlannerCore.validatePrices(RAW_PRICES);
     if (errs.length) return fail("prices.json is broken: " + errs.join("; ") + ".");
+    applyMine();
+    // The hub (or another tab) may change your services: follow it.
+    window.addEventListener("storage", (e) => { if (e.key === Family.SERVICES_KEY) { applyMine(); render(); } });
     if (!Array.isArray(data.titles) || data.titles.length === 0) return fail("The brain's data.json has no titles.");
     const unseen = data.titles.filter(t => !t.seen);
     if (!unseen.some(t => (t.providers || []).length)) {
@@ -74,6 +77,10 @@
     render();
   }
 
+  function applyMine() {
+    PRICES = PlannerCore.withMine(RAW_PRICES, Family.getMyServices());
+  }
+
   function subtitle() {
     let s = `Ranked by the brain's scores for your ${SCORED.length} unseen titles.`;
     if (DATA_AT && !isNaN(DATA_AT)) {
@@ -81,7 +88,51 @@
       s += ` Brain data from ${DATA_AT.toLocaleDateString()}.`;
       if (days > STALE_DAYS) s += ` That's ${days} days old, so recent ratings aren't counted.`;
     }
-    return s + ` Prices as of ${PRICES.as_of}.`;
+    s += ` Prices as of ${PRICES.as_of}.`;
+    return s + (Family.getMyServices()
+      ? " Your services come from the family setting."
+      : " Your services come from prices.json until you set them on the family hub.");
+  }
+
+  // The brain's For you, filtered to one service (every name its providers use).
+  function brainServiceUrl(name) {
+    const svc = PRICES.services.find(s => s.name === name);
+    const names = [name].concat((svc && svc.aliases) || []);
+    return BRAIN + "index.html?" + names.map(n => "service=" + encodeURIComponent(n)).join("&");
+  }
+
+  const money2 = (n) => (n === null ? "price not set" : `$${n.toFixed(2)}`);
+
+  function comboCard() {
+    const c = PlannerCore.bestCombo(SCORED, PRICES, { kind: state.kind, tier: state.tier });
+    if (!c) return null;
+    const top = c.picks.slice(0, 5).map(x => x.title.name).join(", ");
+    return h("section", { class: "fam-card planner-extra" },
+      h("h2", {}, `Best pair: ${c.names.join(" + ")}`),
+      h("p", {}, `Together they stream ${c.picks.length} of your unseen picks (${c.strong} strong), worth `,
+        h("span", { class: "fam-score" }, c.value.toFixed(1)),
+        ` for ${c.price === null ? "a price not set yet" : money(c.price)}. Top of the list: ${top}.`),
+      h("p", { class: "fam-dim planner-small" }, `Value here is the sum of the pair's top ${PlannerCore.CONSTS.TOP_N * PlannerCore.CONSTS.COMBO_SIZE} pick scores.`));
+  }
+
+  function rotationCard() {
+    const plan = PlannerCore.rotationPlan(SCORED, PRICES, { kind: state.kind, tier: state.tier });
+    if (!plan.months.length) return null;
+    const C = PlannerCore.CONSTS;
+    const n = new Set(plan.months.map(m => m.name)).size;
+    const unpriced = [...new Set(plan.months.filter(m => m.price === null).map(m => m.name))];
+    const cost = plan.cost === null ? `no total: ${unpriced.join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price in prices.json`
+      : `${money2(plan.cost)} in all, against ${money2(plan.keepAllCost)} to keep all ${n} for those months`;
+    const details = h("details", { open: state.open.has("__rotation") },
+      h("summary", {}, h("h2", { class: "planner-inline" }, `A ${plan.months.length}-month rotation`), h("span", { class: "fam-dim" }, ` \u00b7 ${cost}`)),
+      h("ol", { class: "planner-rotation" }, plan.months.map(m => h("li", {},
+        h("strong", {}, `Month ${m.month}: ${m.name}`), h("span", { class: "fam-dim" }, ` ${money(m.price)} \u00b7 `),
+        m.picks.map(x => x.title.name).join(", ")))),
+      h("p", { class: "fam-dim planner-small" }, `One service a month, each month the one whose next ${C.ROTATE_PER_MONTH} picks you haven't planned yet are worth the most. A suggestion only.`));
+    details.addEventListener("toggle", () => {
+      if (details.open) state.open.add("__rotation"); else state.open.delete("__rotation");
+    });
+    return h("section", { class: "fam-card planner-extra" }, details);
   }
 
   function chipGroup(label, key, options) {
@@ -112,7 +163,7 @@
     return li;
   }
 
-  function serviceCard(r, suggestion) {
+  function serviceCard(r, suggestion, unique) {
     const holdsTarget = !!TARGET && r.top.some(x => keyOf(x.title) === TARGET);
     const hours = PlannerCore.hoursLabel(r);
     const details = h("details", { open: state.open.has(r.name) || holdsTarget },
@@ -133,8 +184,16 @@
         h("div", {}, h("dt", {}, "Strong picks"), h("dd", {}, String(r.strong))),
         h("div", {}, h("dt", {}, "Price"), h("dd", {}, money(r.price) + priceNote)),
         h("div", {}, h("dt", {}, "Value per $"), h("dd", {}, r.perDollar === null ? "–" : r.perDollar.toFixed(2))),
-        hours ? h("div", {}, h("dt", {}, "Top picks"), h("dd", {}, hours)) : null),
-      r.count ? details : h("p", { class: "fam-dim" }, "Nothing unseen streams here."));
+        hours ? h("div", {}, h("dt", {}, "Top picks"), h("dd", {}, hours)) : null,
+        unique ? h("div", {},
+          h("dt", {}, unique.kind === "lose" ? "Only here, of yours" : "New to you"),
+          h("dd", {}, `${unique.picks.length} pick${unique.picks.length === 1 ? "" : "s"}`)) : null),
+      unique && unique.picks.length ? h("p", { class: "fam-dim planner-small" },
+        unique.kind === "lose" ? "Dropping it loses: " : "Adding it brings: ",
+        unique.picks.slice(0, 5).map(x => x.title.name).join(", "),
+        unique.picks.length > 5 ? ` and ${unique.picks.length - 5} more.` : ".") : null,
+      r.count ? details : h("p", { class: "fam-dim" }, "Nothing unseen streams here."),
+      r.count ? h("p", { class: "planner-small" }, h("a", { href: brainServiceUrl(r.name) }, `See all ${r.count} in the brain's For you \u2192`)) : null);
   }
 
   function targetPanel() {
@@ -155,14 +214,15 @@
     document.getElementById("subtitle").textContent = subtitle();
     const rows = PlannerCore.rankServices(SCORED, PRICES, { kind: state.kind, tier: state.tier });
     const sug = PlannerCore.suggest(rows);
+    const uniq = PlannerCore.uniquePicks(rows, PRICES);
     const t = TARGET && BY_KEY.get(TARGET);
     const targetOn = t ? new Set(PlannerCore.servicesFor(t.title, PRICES)) : null;
     const list = h("ol", { class: "planner-services" }, rows.map(r => {
-      const card = serviceCard(r, sug.get(r.name));
+      const card = serviceCard(r, sug.get(r.name), uniq.get(r.name));
       if (targetOn && targetOn.has(r.name)) card.classList.add("target");
       return card;
     }));
-    document.getElementById("main").replaceChildren(...[targetPanel(), list].filter(Boolean));
+    document.getElementById("main").replaceChildren(...[targetPanel(), comboCard(), rotationCard(), list].filter(Boolean));
   }
 
   window.addEventListener("DOMContentLoaded", load);
