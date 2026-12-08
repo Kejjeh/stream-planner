@@ -2,9 +2,21 @@
 
 Which streaming service is worth paying for this month, ranked by the value of your unwatched, high-scoring titles on each.
 
-**Status: plan only.** Nothing is built yet. The plan is in [PLAN.md](PLAN.md);
-its open questions get settled with the owner (`/grill-with-docs`) before any
-build session starts. Build order: 2 of 4: build after screen-family.
+**Status: v1 built** (2026-12-08). Site: <https://kejjeh.github.io/stream-planner/>
+(Pages from `main` `/docs`). Plan: [PLAN.md](PLAN.md); v1's answers to its open
+questions: [DECISIONS.md](DECISIONS.md).
+
+| File | What it is |
+|---|---|
+| `docs/planner-core.js` | The ranking (pure, tested): value per service, suggestions, hours. |
+| `docs/planner.js` | Page glue: loads the brain's data and scorer, renders. |
+| `docs/prices.json` | Monthly prices, typed by hand. Edit this when a price changes. |
+| `docs/family.js`, `docs/family.css` | Byte-identical copies from screen-family (CI checks). |
+
+```bash
+npm test   # node --test, files found by pattern
+# preview: serve a folder holding stream-planner -> docs, tv-and-movies-site -> the site
+```
 
 ## The family
 
