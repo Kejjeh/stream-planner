@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: JS tests (discovered by filename)
+        run: npm test
+
+  family-copy:
+    # docs/family.js and docs/family.css must be byte-identical to
+    # Kejjeh/screen-family's canonical copies.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Kejjeh/screen-family
+          path: .screen-family
+      - name: Compare with screen-family
+        run: |
+          for f in family.js family.css; do
+            cmp "docs/$f" ".screen-family/docs/$f" || { echo "::error file=docs/$f::docs/$f differs from Kejjeh/screen-family docs/$f. Copy it over unchanged."; exit 1; }
+          done

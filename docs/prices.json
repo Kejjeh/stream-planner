@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "as_of": "2026-12-01",
+  "currency": "USD",
+  "source": "honestlyranked.com/guides/streaming-prices-per-month (updated 2026-12-01); recorded list prices, not live quotes. Confirm before deciding.",
+  "note": "Hand-kept. A null price means not set yet: the planner still ranks the service but can't give value per dollar. 'mine' marks the services you pay for now (the brain's MY_SERVICES is [\"Apple TV\"]). 'aliases' are other names the brain's provider data uses for the same service.",
+  "services": [
+    {
+      "name": "Netflix",
+      "mine": false,
+      "ads": 8.99,
+      "ad_free": 19.99
+    },
+    {
+      "name": "HBO Max",
+      "mine": false,
+      "ads": 10.99,
+      "ad_free": 18.49
+    },
+    {
+      "name": "Hulu",
+      "mine": false,
+      "ads": 11.99,
+      "ad_free": 18.99
+    },
+    {
+      "name": "Prime Video",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "Disney+",
+      "mine": false,
+      "ads": 11.99,
+      "ad_free": 18.99
+    },
+    {
+      "name": "Paramount+",
+      "mine": false,
+      "ads": 8.99,
+      "ad_free": 13.99
+    },
+    {
+      "name": "Peacock",
+      "aliases": [
+        "Peacock Premium+",
+        "Peacock Premium"
+      ],
+      "mine": false,
+      "ads": 12.99,
+      "ad_free": 19.99
+    },
+    {
+      "name": "Apple TV",
+      "mine": true,
+      "ads": null,
+      "ad_free": 14.99
+    },
+    {
+      "name": "Criterion Channel",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "MGM+",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "AMC+",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "Starz",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "MUBI",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    },
+    {
+      "name": "Shudder",
+      "mine": false,
+      "ads": null,
+      "ad_free": null
+    }
+  ]
+}
