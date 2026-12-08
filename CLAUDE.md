@@ -2,7 +2,7 @@
 
 Which streaming service is worth paying for this month, ranked by the value of your unwatched, high-scoring titles on each.
 
-**State: v1 built.** Read [PLAN.md](PLAN.md), then [DECISIONS.md](DECISIONS.md)
+**State: v2 built** (family services, best pair, rotation, what you would lose). Read [PLAN.md](PLAN.md), then [DECISIONS.md](DECISIONS.md)
 for the answers v1 took (the owner may still override them). `CONSTS` in
 `docs/planner-core.js` and the suggestion rules are the owner's call. The
 page runs the brain site's own scorer; never copy it here. `docs/family.js`

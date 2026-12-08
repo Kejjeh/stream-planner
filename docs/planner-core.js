@@ -18,6 +18,9 @@
     STRONG: 0.65,       // a "strong pick" scores at least this (65 on the brain's scale)
     KEEP_RANK: 3,       // a service you pay for that ranks this high or better: keep
     DROP_SHARE: 0.5,    // a service you pay for worth under half the top service: consider dropping
+    COMBO_SIZE: 2,      // "best combo" = the best set of this many services
+    ROTATE_MONTHS: 6,   // the rotation plan's length
+    ROTATE_PER_MONTH: 8, // titles you'd get through in a month of one service
   };
 
   function validatePrices(prices) {
@@ -115,7 +118,104 @@
     return parts.join(" + ");
   }
 
-  const API = { CONSTS, validatePrices, priceOf, onService, servicesFor, rankServices, suggest, hoursLabel };
+  // Applies the family-wide "my services" setting (Family.getMyServices():
+  // {names, match}) to prices.json: a copy whose `mine` flags follow it. A
+  // null setting leaves prices.json's own flags.
+  function withMine(prices, setting) {
+    if (!setting || !Array.isArray(setting.names)) return prices;
+    return Object.assign({}, prices, {
+      services: prices.services.map(s => Object.assign({}, s, { mine: setting.names.includes(s.name) })),
+    });
+  }
+
+  function sumScores(list) {
+    return list.reduce((sum, x) => sum + x.score, 0);
+  }
+
+  // Per service: the picks no other service of yours carries. For a service
+  // you pay for, that's what you'd lose by dropping it; for one you don't,
+  // what it would add. Map name -> {kind: "lose" | "add", picks, value}
+  // (picks best first; value = sum of the top-N of them).
+  function uniquePicks(rows, prices, opts) {
+    const topN = (opts && opts.topN) || CONSTS.TOP_N;
+    const mine = prices.services.filter(s => s.mine);
+    const out = new Map();
+    for (const r of rows) {
+      const svc = prices.services.find(s => s.name === r.name);
+      const others = mine.filter(s => s.name !== r.name);
+      const picks = r.picks.filter(x => !others.some(o => onService(x.title, o)));
+      out.set(r.name, { kind: svc && svc.mine ? "lose" : "add", picks, value: sumScores(picks.slice(0, topN)) });
+    }
+    return out;
+  }
+
+  function combinations(list, k) {
+    if (k === 0) return [[]];
+    const out = [];
+    list.forEach((x, i) => { for (const rest of combinations(list.slice(i + 1), k - 1)) out.push([x].concat(rest)); });
+    return out;
+  }
+
+  // The set of COMBO_SIZE services whose combined picks are worth the most:
+  // value = sum of the top (topN x size) unseen picks streaming on any of
+  // them. Returns {names, value, picks, strong, price} or null. Ties go to
+  // the cheaper set.
+  function bestCombo(scored, prices, opts) {
+    const o = Object.assign({ topN: CONSTS.TOP_N, size: CONSTS.COMBO_SIZE, kind: "all", tier: "ad_free" }, opts || {});
+    const pool = scored.filter(x => o.kind === "all" || x.title.kind === o.kind);
+    if (prices.services.length < o.size) return null;
+    let best = null;
+    for (const set of combinations(prices.services, o.size)) {
+      const picks = pool.filter(x => set.some(s => onService(x.title, s))).sort((a, b) => b.score - a.score);
+      const value = sumScores(picks.slice(0, o.topN * o.size));
+      const ps = set.map(s => priceOf(s, o.tier));
+      const price = ps.every(Boolean) ? ps.reduce((m, p) => m + p.price, 0) : null;
+      const better = !best || value > best.value + 1e-9 ||
+        (Math.abs(value - best.value) <= 1e-9 && price !== null && (best.price === null || price < best.price));
+      if (better) {
+        best = { names: set.map(s => s.name), value, picks, strong: picks.filter(x => x.score >= CONSTS.STRONG).length, price };
+      }
+    }
+    return best && best.value > 0 ? best : null;
+  }
+
+  // A month-by-month plan: one service a month, each month the one whose
+  // not-yet-planned picks are worth the most (its top ROTATE_PER_MONTH).
+  // Those picks then count as watched. Stops early when nothing is left.
+  // Returns {months: [{month, name, picks, value, price}], cost, keepAllCost}
+  // where keepAllCost pays every service in the plan for every month.
+  function rotationPlan(scored, prices, opts) {
+    const o = Object.assign({ months: CONSTS.ROTATE_MONTHS, perMonth: CONSTS.ROTATE_PER_MONTH, kind: "all", tier: "ad_free" }, opts || {});
+    const used = new Set();
+    const pool = scored.filter(x => o.kind === "all" || x.title.kind === o.kind);
+    const months = [];
+    for (let m = 1; m <= o.months; m++) {
+      let best = null;
+      for (const s of prices.services) {
+        const picks = pool.filter(x => !used.has(x) && onService(x.title, s))
+          .sort((a, b) => b.score - a.score).slice(0, o.perMonth);
+        const value = sumScores(picks);
+        if (value > 0 && (!best || value > best.value)) best = { name: s.name, picks, value, svc: s };
+      }
+      if (!best) break;
+      for (const x of best.picks) used.add(x);
+      const p = priceOf(best.svc, o.tier);
+      months.push({ month: m, name: best.name, picks: best.picks, value: best.value, price: p ? p.price : null });
+    }
+    const priced = months.every(x => x.price !== null);
+    const names = [...new Set(months.map(x => x.name))];
+    const monthly = names.map(n => months.find(x => x.name === n).price);
+    return {
+      months,
+      cost: priced ? months.reduce((c, x) => c + x.price, 0) : null,
+      keepAllCost: priced ? monthly.reduce((c, p) => c + p, 0) * months.length : null,
+    };
+  }
+
+  const API = {
+    CONSTS, validatePrices, priceOf, onService, servicesFor, rankServices, suggest, hoursLabel,
+    withMine, uniquePicks, bestCombo, rotationPlan,
+  };
   global.PlannerCore = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
