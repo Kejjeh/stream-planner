@@ -7,8 +7,9 @@
   <meta name="description" content="Which streaming service is worth paying for this month, ranked by the brain's scores for your unseen titles.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="family.css?v=2">
-  <link rel="stylesheet" href="planner.css?v=2">
+  <link rel="stylesheet" href="family.css?v=3">
+  <link rel="stylesheet" href="family-card.css?v=3">
+  <link rel="stylesheet" href="planner.css?v=3">
 </head>
 <body class="fam-page">
   <header class="fam-header">
@@ -27,8 +28,18 @@
   <script src="/tv-and-movies-site/rating-map.js"></script>
   <script src="/tv-and-movies-site/taste-profile.js"></script>
   <script src="/tv-and-movies-site/scorer.js"></script>
-  <script src="family.js?v=2"></script>
-  <script src="planner-core.js?v=2"></script>
-  <script src="planner.js?v=2"></script>
+  <!-- The brain's rater (same origin, so the brain's sign-in carries over):
+       ratings from a card go through the brain's own outbox. -->
+  <script src="/tv-and-movies-site/vendor/supabase-js-2.110.0.min.js"></script>
+  <script src="/tv-and-movies-site/supabase-config.js"></script>
+  <script src="/tv-and-movies-site/status-store.js"></script>
+  <script src="/tv-and-movies-site/write-queue.js"></script>
+  <script src="/tv-and-movies-site/tmdb-config.js"></script>
+  <script src="/tv-and-movies-site/status-edit.js"></script>
+  <script src="/tv-and-movies-site/family-rater.js"></script>
+  <script src="family.js?v=3"></script>
+  <script src="family-card.js?v=3"></script>
+  <script src="planner-core.js?v=3"></script>
+  <script src="planner.js?v=3"></script>
 </body>
 </html>
