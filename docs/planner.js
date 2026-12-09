@@ -10,6 +10,7 @@
   const STALE_DAYS = 8;
   const state = { kind: "all", tier: "ad_free", open: new Set() };
   const BY_KEY = new Map();
+  const CARD_TITLES = new Map(); // key -> data.json title, for the family card's summary
   let SCORED = [], PRICES = null, RAW_PRICES = null, LINKS = null, TARGET = null, DATA_AT = null;
 
   function h(tag, attrs, ...kids) {
@@ -31,6 +32,32 @@
   const money = (n) => (n === null ? "not set" : `$${n.toFixed(2)}/mo`);
   const keyOf = (t) => Family.titleKey(t.kind, t.tmdb_id);
 
+  // A title opens the family card; Ctrl/Cmd/middle-click on a link still goes
+  // to the brain (family-card.js leaves those clicks alone).
+  function titleLink(t) {
+    const key = keyOf(t);
+    return h("a", { href: Family.titleUrl("brain", key) || "#", "data-fam-title": key }, t.name);
+  }
+
+  // "A, B and C" as card links, in place of a joined string of names.
+  function titleList(xs) {
+    return xs.flatMap((x, i) => [i ? ", " : null, titleLink(x.title)]);
+  }
+
+  // The card and its rater come from the family (family-card.js) and the brain
+  // (family-rater.js and the outbox it writes through, same origin). Without
+  // them the links still navigate, and the reason is in the console.
+  function mountCard() {
+    if (!window.FamilyCard) { console.warn("family-card.js didn't load: title links navigate instead of opening a card."); return; }
+    let rater;
+    if (!window.FamilyRater) console.warn("The brain's family-rater.js didn't load, so the card can't rate.");
+    else rater = FamilyRater.standalone().catch((e) => { console.warn("The brain's rater didn't start, so the card can't rate:", e); throw e; });
+    FamilyCard.mount(document, {
+      rater, tmdbKey: window.TMDB_API_KEY || null, titles: CARD_TITLES,
+      scoreOf: (t) => { const x = BY_KEY.get(keyOf(t)); return x ? x.score : null; },
+    });
+  }
+
   function fail(msg) {
     document.getElementById("main").replaceChildren(h("p", { class: "planner-error", role: "alert" }, msg));
     document.getElementById("subtitle").textContent = "Couldn't build the ranking.";
@@ -44,6 +71,7 @@
 
   async function load() {
     Family.mountFamilyBar(document, "planner");
+    mountCard();
     if (typeof buildProfile !== "function" || typeof scoreCandidate !== "function") {
       return fail("The brain's scorer didn't load, so there's nothing to rank. Check that the brain site is up.");
     }
@@ -69,6 +97,7 @@
     SCORED = unseen.map(t => ({ title: t, score: scoreCandidate(t, profile, [], params).score }));
     for (const t of seen) BY_KEY.set(keyOf(t), { title: t, score: null });
     for (const x of SCORED) BY_KEY.set(keyOf(x.title), x);
+    for (const t of data.titles) CARD_TITLES.set(keyOf(t), t);
     DATA_AT = data.generated_at ? new Date(data.generated_at) : null;
     LINKS = await Family.loadLinks();
     TARGET = Family.titleFromHash(location.hash);
@@ -106,12 +135,11 @@
   function comboCard() {
     const c = PlannerCore.bestCombo(SCORED, PRICES, { kind: state.kind, tier: state.tier });
     if (!c) return null;
-    const top = c.picks.slice(0, 5).map(x => x.title.name).join(", ");
     return h("section", { class: "fam-card planner-extra" },
       h("h2", {}, `Best pair: ${c.names.join(" + ")}`),
       h("p", {}, `Together they stream ${c.picks.length} of your unseen picks (${c.strong} strong), worth `,
         h("span", { class: "fam-score" }, c.value.toFixed(1)),
-        ` for ${c.price === null ? "a price not set yet" : money(c.price)}. Top of the list: ${top}.`),
+        ` for ${c.price === null ? "a price not set yet" : money(c.price)}. Top of the list: `, titleList(c.picks.slice(0, 5)), "."),
       h("p", { class: "fam-dim planner-small" }, `Value here is the sum of the pair's top ${PlannerCore.CONSTS.TOP_N * PlannerCore.CONSTS.COMBO_SIZE} pick scores.`));
   }
 
@@ -127,7 +155,7 @@
       h("summary", {}, h("h2", { class: "planner-inline" }, `A ${plan.months.length}-month rotation`), h("span", { class: "fam-dim" }, ` \u00b7 ${cost}`)),
       h("ol", { class: "planner-rotation" }, plan.months.map(m => h("li", {},
         h("strong", {}, `Month ${m.month}: ${m.name}`), h("span", { class: "fam-dim" }, ` ${money(m.price)} \u00b7 `),
-        m.picks.map(x => x.title.name).join(", ")))),
+        titleList(m.picks)))),
       h("p", { class: "fam-dim planner-small" }, `One service a month, each month the one whose next ${C.ROTATE_PER_MONTH} picks you haven't planned yet are worth the most. A suggestion only.`));
     details.addEventListener("toggle", () => {
       if (details.open) state.open.add("__rotation"); else state.open.delete("__rotation");
@@ -156,7 +184,7 @@
     const key = keyOf(x.title);
     const li = h("li", { class: key === TARGET ? "target" : null },
       h("span", { class: "fam-score" }, pct(x.score)), " ",
-      h("a", { href: Family.titleUrl("brain", key) || "#" }, x.title.name),
+      titleLink(x.title),
       h("span", { class: "fam-dim" }, ` ${x.title.year || ""} · ${x.title.kind === "tv" ? "show" : "film"}`));
     const row = Family.renderBadgeRow(document, Family.badgesFor(LINKS, key, ["planner", "brain"]));
     if (row) li.appendChild(row);
@@ -190,7 +218,7 @@
           h("dd", {}, `${unique.picks.length} pick${unique.picks.length === 1 ? "" : "s"}`)) : null),
       unique && unique.picks.length ? h("p", { class: "fam-dim planner-small" },
         unique.kind === "lose" ? "Dropping it loses: " : "Adding it brings: ",
-        unique.picks.slice(0, 5).map(x => x.title.name).join(", "),
+        titleList(unique.picks.slice(0, 5)),
         unique.picks.length > 5 ? ` and ${unique.picks.length - 5} more.` : ".") : null,
       r.count ? details : h("p", { class: "fam-dim" }, "Nothing unseen streams here."),
       r.count ? h("p", { class: "planner-small" }, h("a", { href: brainServiceUrl(r.name) }, `See all ${r.count} in the brain's For you \u2192`)) : null);
@@ -207,7 +235,7 @@
     const where = on.length ? `Streams on ${on.join(", ")}.` : "Not on any service the planner tracks.";
     const note = x.score === null ? " You've seen it." : ` Brain score ${pct(x.score)}.`;
     return h("div", { class: "fam-card target planner-target" },
-      h("strong", {}, x.title.name), ` (${x.title.year || "?"}). ${where}${note} `, clear);
+      h("strong", {}, titleLink(x.title)), ` (${x.title.year || "?"}). ${where}${note} `, clear);
   }
 
   function render() {

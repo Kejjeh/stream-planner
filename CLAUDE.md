@@ -6,7 +6,9 @@ Which streaming service is worth paying for this month, ranked by the value of y
 for the answers v1 took (the owner may still override them). `CONSTS` in
 `docs/planner-core.js` and the suggestion rules are the owner's call. The
 page runs the brain site's own scorer; never copy it here. `docs/family.js`
-and `docs/family.css` come from screen-family unchanged.
+and `docs/family.css` (and `family-card.js`/`.css`) come from screen-family
+unchanged. The card rates through the brain's `family-rater.js`, loaded from
+the brain site like the scorer.
 
 ## Rules (from the owner's standing SOPs and the brain repo)
 

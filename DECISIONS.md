@@ -48,3 +48,15 @@ are in `CONSTS` and are the owner's call (owner-decision issue).
   service in it for all those months; no total when a price isn't set.
 - **Into the brain:** each card links to the brain's For you filtered to that
   service (`index.html?service=Name`, one `service=` per alias).
+
+## Cards (2026-12-09)
+
+- **Every title the planner names opens the family card** (`family-card.js`,
+  a byte-identical copy from screen-family, CI checks it): service lists,
+  best pair, rotation, "Dropping it loses" and the target panel. A plain
+  click opens the card; Ctrl/Cmd/middle-click still goes to the brain.
+- **Rating from the card** uses the brain's own rater and outbox, loaded from
+  `/tv-and-movies-site/` (same origin, so the brain's sign-in carries over).
+  The planner keeps no copy. Without the brain's scripts the links navigate
+  as before and the console says why.
+- The planner names no people, so it has no person links.

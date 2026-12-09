@@ -11,7 +11,7 @@ questions: [DECISIONS.md](DECISIONS.md).
 | `docs/planner-core.js` | The ranking (pure, tested): value per service, suggestions, hours. |
 | `docs/planner.js` | Page glue: loads the brain's data and scorer, renders. |
 | `docs/prices.json` | Monthly prices, typed by hand. Edit this when a price changes. |
-| `docs/family.js`, `docs/family.css` | Byte-identical copies from screen-family (CI checks). |
+| `docs/family.js`, `docs/family.css`, `docs/family-card.js`, `docs/family-card.css` | Byte-identical copies from screen-family (CI checks). |
 
 ```bash
 npm test   # node --test, files found by pattern

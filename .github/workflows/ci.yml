@@ -25,7 +25,7 @@ jobs:
         run: npm test
 
   family-copy:
-    # docs/family.js and docs/family.css must be byte-identical to
+    # docs/family.js, family.css, family-card.js and family-card.css must be byte-identical to
     # Kejjeh/screen-family's canonical copies.
     runs-on: ubuntu-latest
     steps:
@@ -36,6 +36,6 @@ jobs:
           path: .screen-family
       - name: Compare with screen-family
         run: |
-          for f in family.js family.css; do
+          for f in family.js family.css family-card.js family-card.css; do
             cmp "docs/$f" ".screen-family/docs/$f" || { echo "::error file=docs/$f::docs/$f differs from Kejjeh/screen-family docs/$f. Copy it over unchanged."; exit 1; }
           done
