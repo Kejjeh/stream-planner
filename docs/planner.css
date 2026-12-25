@@ -31,3 +31,4 @@
 .planner-rotation { margin: 0.6rem 0 0.3rem; padding-left: 1.4rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
 .planner-small { font-size: 0.8rem; margin: 0.4rem 0 0; }
 .planner-small a, .planner-extra a { color: var(--fam-accent); }
+#main:focus { outline: none; }   /* takes focus only from script, after Clear */
