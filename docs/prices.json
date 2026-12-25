@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "as_of": "2026-12-01",
+  "as_of": "2026-12-24",
   "currency": "USD",
-  "source": "honestlyranked.com/guides/streaming-prices-per-month (updated 2026-12-01); recorded list prices, not live quotes. Confirm before deciding.",
-  "note": "Hand-kept. A null price means not set yet: the planner still ranks the service but can't give value per dollar. 'mine' marks the services you pay for now (the brain's MY_SERVICES is [\"Apple TV\"]). 'aliases' are other names the brain's provider data uses for the same service.",
+  "source": "Netflix, HBO Max, Paramount+, Peacock and Apple TV: honestlyranked.com/guides/streaming-prices-per-month (updated 2026-12-01). The others: each service's own 'source'. All looked up on as_of; recorded US list prices before tax, not live quotes. Confirm before deciding.",
+  "note": "Hand-kept. A null tier means the service doesn't offer it, or no price is set yet: with neither tier set the planner still ranks the service but can't give value per dollar. 'mine' marks the services you pay for now (the brain's MY_SERVICES is [\"Apple TV\"]). 'aliases' are other names the brain's provider data uses for the same service.",
   "services": [
     {
       "name": "Netflix",
@@ -20,20 +20,23 @@
     {
       "name": "Hulu",
       "mine": false,
-      "ads": 11.99,
-      "ad_free": 18.99
+      "ads": 12.49,
+      "ad_free": 21.49,
+      "source": "hulu.com/disney-hulu-bundle: the pair bought separately is $24.98 with ads, $42.98 without, so half each"
     },
     {
       "name": "Prime Video",
       "mine": false,
-      "ads": null,
-      "ad_free": null
+      "ads": 8.99,
+      "ad_free": 13.98,
+      "source": "Prime Video on its own $8.99 (amazon.com help, Prime membership fee); no ads adds Prime Video Ultra, $4.99 (aboutamazon.com). Less if you already have Prime."
     },
     {
       "name": "Disney+",
       "mine": false,
-      "ads": 11.99,
-      "ad_free": 18.99
+      "ads": 12.49,
+      "ad_free": 21.49,
+      "source": "hulu.com/disney-hulu-bundle: the pair bought separately is $24.98 with ads, $42.98 without, so half each"
     },
     {
       "name": "Paramount+",
@@ -61,37 +64,43 @@
       "name": "Criterion Channel",
       "mine": false,
       "ads": null,
-      "ad_free": null
+      "ad_free": 10.99,
+      "source": "criterion.com/faq/channel"
     },
     {
       "name": "MGM+",
       "mine": false,
       "ads": null,
-      "ad_free": null
+      "ad_free": 7.99,
+      "source": "MGM+ on the App Store; aboutamazon.com/news/entertainment/everything-you-need-to-know-about-mgm-plus"
     },
     {
       "name": "AMC+",
       "mine": false,
-      "ads": null,
-      "ad_free": null
+      "ads": 7.99,
+      "ad_free": 10.99,
+      "source": "amcplus.com/pages/shudder"
     },
     {
       "name": "Starz",
       "mine": false,
       "ads": null,
-      "ad_free": null
+      "ad_free": 11.99,
+      "source": "starz.com/us/en/buy, the price after any offer"
     },
     {
       "name": "MUBI",
       "mine": false,
       "ads": null,
-      "ad_free": null
+      "ad_free": 14.99,
+      "source": "mubi.com/en/us/memberships"
     },
     {
       "name": "Shudder",
       "mine": false,
-      "ads": null,
-      "ad_free": null
+      "ads": 7.99,
+      "ad_free": 9.99,
+      "source": "shudder.com"
     }
   ]
 }
