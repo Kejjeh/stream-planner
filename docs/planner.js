@@ -11,6 +11,7 @@
   const state = { kind: "all", tier: "ad_free", open: new Set() };
   const BY_KEY = new Map();
   const CARD_TITLES = new Map(); // key -> data.json title, for the family card's summary
+  let UNSCORED = 0; // unseen titles the scorer gave no usable number for
   let SCORED = [], PRICES = null, RAW_PRICES = null, LINKS = null, TARGET = null, DATA_AT = null;
 
   function h(tag, attrs, ...kids) {
@@ -83,9 +84,6 @@
     }
     const errs = PlannerCore.validatePrices(RAW_PRICES);
     if (errs.length) return fail("prices.json is broken: " + errs.join("; ") + ".");
-    applyMine();
-    // The hub (or another tab) may change your services: follow it.
-    window.addEventListener("storage", (e) => { if (e.key === Family.SERVICES_KEY) { applyMine(); render(); } });
     if (!Array.isArray(data.titles) || data.titles.length === 0) return fail("The brain's data.json has no titles.");
     const unseen = data.titles.filter(t => !t.seen);
     if (!unseen.some(t => (t.providers || []).length)) {
@@ -94,14 +92,25 @@
     const seen = data.titles.filter(t => t.seen);
     const profile = buildProfile(seen, data.status_affinity);
     const params = { weights: data.weights, role_weights: data.role_weights, status_multipliers: data.status_multipliers, narratives: data.narratives };
-    SCORED = unseen.map(t => ({ title: t, score: scoreCandidate(t, profile, [], params).score }));
-    for (const t of seen) BY_KEY.set(keyOf(t), { title: t, score: null });
+    // A score that isn't a number would turn a service's whole value into NaN.
+    SCORED = unseen.map(t => ({ title: t, score: scoreCandidate(t, profile, [], params).score }))
+      .filter(x => Number.isFinite(x.score));
+    UNSCORED = unseen.length - SCORED.length;
+    if (!SCORED.length) return fail("The brain's scorer gave no usable score for any unseen title, so there's nothing to rank.");
+    for (const t of data.titles) BY_KEY.set(keyOf(t), { title: t, score: null });
     for (const x of SCORED) BY_KEY.set(keyOf(x.title), x);
     for (const t of data.titles) CARD_TITLES.set(keyOf(t), t);
     DATA_AT = data.generated_at ? new Date(data.generated_at) : null;
     LINKS = await Family.loadLinks();
     TARGET = Family.titleFromHash(location.hash);
     window.addEventListener("hashchange", () => { TARGET = Family.titleFromHash(location.hash); render(); });
+    // The hub (or another tab) may change your services: follow it. A null key
+    // means all of localStorage was cleared. Listen only from here on, once
+    // there's a ranking: a change must never redraw over an error from fail().
+    window.addEventListener("storage", (e) => {
+      if (e.key === Family.SERVICES_KEY || e.key === null) { applyMine(); render(); }
+    });
+    applyMine();
     renderControls();
     render();
   }
@@ -112,10 +121,13 @@
 
   function subtitle() {
     let s = `Ranked by the brain's scores for your ${SCORED.length} unseen titles.`;
+    if (UNSCORED) s += ` ${UNSCORED} more got no usable score and ${UNSCORED === 1 ? "isn't" : "aren't"} counted.`;
     if (DATA_AT && !isNaN(DATA_AT)) {
       const days = Math.floor((Date.now() - DATA_AT) / 864e5);
       s += ` Brain data from ${DATA_AT.toLocaleDateString()}.`;
       if (days > STALE_DAYS) s += ` That's ${days} days old, so recent ratings aren't counted.`;
+    } else {
+      s += " The brain's data doesn't say when it was made, so it may be old.";
     }
     s += ` Prices as of ${PRICES.as_of}.`;
     return s + (Family.getMyServices()
@@ -233,7 +245,7 @@
     if (!x) return h("p", { class: "fam-card target planner-target" }, "That title isn't in the brain's data. ", clear);
     const on = PlannerCore.servicesFor(x.title, PRICES);
     const where = on.length ? `Streams on ${on.join(", ")}.` : "Not on any service the planner tracks.";
-    const note = x.score === null ? " You've seen it." : ` Brain score ${pct(x.score)}.`;
+    const note = x.title.seen ? " You've seen it." : x.score === null ? " The brain gave it no usable score." : ` Brain score ${pct(x.score)}.`;
     return h("div", { class: "fam-card target planner-target" },
       h("strong", {}, titleLink(x.title)), ` (${x.title.year || "?"}). ${where}${note} `, clear);
   }
@@ -253,5 +265,10 @@
     document.getElementById("main").replaceChildren(...[targetPanel(), comboCard(), rotationCard(), list].filter(Boolean));
   }
 
-  window.addEventListener("DOMContentLoaded", load);
+  // Anything load() didn't expect (the scorer throwing, say) ends on the page
+  // too, not as an endless "Loading".
+  window.addEventListener("DOMContentLoaded", () => load().catch((e) => {
+    console.error(e);
+    fail(`Building the ranking stopped with an error: ${e && e.message ? e.message : e}.`);
+  }));
 })();

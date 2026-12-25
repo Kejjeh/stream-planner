@@ -26,6 +26,7 @@
   function validatePrices(prices) {
     const errs = [];
     if (!prices || prices.version !== 1) errs.push("prices.json is not version 1");
+    if (prices && !/^\d{4}-\d{2}-\d{2}$/.test(prices.as_of)) errs.push("as_of must be the prices' date, like 2026-12-01");
     const services = prices && prices.services;
     if (!Array.isArray(services) || services.length === 0) errs.push("prices.json lists no services");
     const names = new Set();
