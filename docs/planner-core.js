@@ -75,13 +75,14 @@
       const top = picks.slice(0, o.topN);
       const value = top.reduce((sum, x) => sum + x.score, 0);
       const strong = picks.filter(x => x.score >= CONSTS.STRONG).length;
-      const filmMinutes = top.filter(x => x.title.kind === "movie")
-        .reduce((m, x) => m + (x.title.runtime_min || 0), 0);
+      const films = top.filter(x => x.title.kind === "movie");
+      const timed = films.filter(x => x.title.runtime_min > 0);
+      const filmMinutes = timed.reduce((m, x) => m + x.title.runtime_min, 0);
       const shows = top.filter(x => x.title.kind === "tv").length;
       const p = priceOf(s, o.tier);
       return {
         name: s.name, mine: !!s.mine, picks, top, count: picks.length, strong,
-        value, filmMinutes, shows,
+        value, filmMinutes, filmsNoRuntime: films.length - timed.length, shows,
         price: p ? p.price : null, priceTier: p ? p.tier : null,
         perDollar: p && value > 0 ? value / p.price : null,
       };
@@ -111,10 +112,12 @@
     return out;
   }
 
-  // "about 12 h of films" style summary of a row's top picks.
+  // "12 h of films + 3 shows" style summary of a row's top picks. Films whose
+  // runtime isn't known are named, so the hours never pass as the whole list.
   function hoursLabel(row) {
     const parts = [];
-    if (row.filmMinutes > 0) parts.push(`${Math.round(row.filmMinutes / 60)} h of films`);
+    if (row.filmMinutes > 0) parts.push(row.filmMinutes < 30 ? "under 1 h of films" : `${Math.round(row.filmMinutes / 60)} h of films`);
+    if (row.filmsNoRuntime > 0) parts.push(`${row.filmsNoRuntime} film${row.filmsNoRuntime === 1 ? "" : "s"} with no runtime`);
     if (row.shows > 0) parts.push(`${row.shows} show${row.shows === 1 ? "" : "s"}`);
     return parts.join(" + ");
   }

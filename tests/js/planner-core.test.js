@@ -93,6 +93,24 @@ test("servicesFor and hoursLabel", () => {
   assert.equal(P.hoursLabel({ filmMinutes: 0, shows: 0 }), "");
 });
 
+test("hours of top picks name the films with no runtime instead of dropping them", () => {
+  const scored = [
+    { title: t("A", "movie", ["Netflix"], 120), score: 0.9 },
+    { title: t("BB", "movie", ["Netflix"], null), score: 0.8 },
+    { title: t("CCC", "movie", ["Netflix"], 0), score: 0.7 },
+    { title: t("DDDD", "tv", ["Netflix"], null), score: 0.6 },
+    { title: t("EEEEE", "movie", ["Apple TV"], undefined), score: 0.5 },
+  ];
+  const rows = P.rankServices(scored, PRICES);
+  const label = (name) => P.hoursLabel(rows.find(r => r.name === name));
+  assert.equal(label("Netflix"), "2 h of films + 2 films with no runtime + 1 show");
+  assert.equal(label("Apple TV"), "1 film with no runtime");
+  assert.equal(label("MUBI"), "");
+  assert.equal(P.hoursLabel({ filmMinutes: 20, filmsNoRuntime: 0, shows: 0 }), "under 1 h of films");
+  // Only the top picks count, as for the hours.
+  assert.equal(P.rankServices(scored, PRICES, { topN: 1 })[0].filmsNoRuntime, 0);
+});
+
 test("withMine applies the family setting, or leaves prices.json alone", () => {
   assert.equal(P.withMine(PRICES, null), PRICES);
   const p = P.withMine(PRICES, { names: ["Netflix", "Peacock"], match: [] });

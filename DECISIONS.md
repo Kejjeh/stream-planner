@@ -16,8 +16,9 @@ them is the owner's call (an `owner-decision` issue).
 ## Also decided
 
 - **Run-through estimate:** v1 shows hours of films plus the number of shows in
-  each service's top picks. Pace from Trakt isn't in the brain's published
-  data, so "weeks of watching" waits until it is.
+  each service's top picks. A film whose runtime isn't in the data is counted
+  separately ("2 films with no runtime"), never as zero hours. Pace from Trakt
+  isn't in the brain's published data, so "weeks of watching" waits until it is.
 - **Freshness:** the page fails loud when the brain's data has no titles or no
   streaming providers, and says when the data is more than 8 days old.
 - **Prices:** recorded list prices from 2026-12-01 (source in `prices.json`).
