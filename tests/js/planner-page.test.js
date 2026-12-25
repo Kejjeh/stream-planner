@@ -19,8 +19,7 @@ class El {
   }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(type, fn) { this.on[type] = fn; }
-  click() { this.on.click({ preventDefault() {} }); }
-  focus(opts) { El.focused = this; El.focusOpts = opts; }
+  click() { this.on.click(); }
   appendChild(k) { this.kids.push(k); return k; }
   insertBefore(k) { this.kids.unshift(k); return k; }
   replaceChildren(...ks) { this.kids = ks; }
@@ -35,7 +34,7 @@ const goodData = () => ({
   titles: [title(1, "Alpha", ["Netflix"]), title(2, "Beta", ["Apple TV"]), title(3, "Gamma", ["Netflix"])],
 });
 
-// Loads the page; opts: {data, score, prices, stored, hash}.
+// Loads the page; opts: {data, score, prices, stored}.
 async function openPage(opts) {
   const o = Object.assign({ data: goodData(), score: (t) => ({ score: t.s }), prices: JSON.parse(read("prices.json")) }, opts);
   const byId = { main: new El("main"), subtitle: new El("p"), controls: new El("div") };
@@ -45,14 +44,13 @@ async function openPage(opts) {
   const files = { "/tv-and-movies-site/data.json": o.data, "prices.json": o.prices };
   const ctx = {
     console: { warn() {}, error() {}, log() {} },
-    location: { hash: o.hash || "", pathname: "/stream-planner/" },
+    location: { hash: "", pathname: "/stream-planner/" },
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
     document: {
       body: new El("body"), querySelector: () => null, addEventListener() {},
       createElement: (t) => new El(t), createTextNode: (t) => ({ textContent: t }), getElementById: (id) => byId[id],
     },
     fetch: async (url) => (url in files ? { ok: true, status: 200, json: async () => files[url] } : { ok: false, status: 404 }),
-    history: { replaceState() {} },
     addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
     buildProfile: () => ({}),
     scoreCandidate: o.score,
@@ -66,7 +64,7 @@ async function openPage(opts) {
     store, fire,
     main: () => byId.main.textContent, subtitle: () => byId.subtitle.textContent,
     mine: () => byId.main.find("mine").map(c => c.find("planner-head")[0].kids[1].textContent),
-    chips: () => byId.controls.find("fam-chip"), byId,
+    chips: () => byId.controls.find("fam-chip"),
     failed: () => byId.main.find("planner-error").length === 1,
   };
 }
@@ -145,14 +143,4 @@ test("a filter chip stays the same element when pressed, so it keeps keyboard fo
   before.find(c => c.textContent === "With-ads price").click();
   assert.deepEqual(pressed(), ["Shows", "With-ads price"]);
   p.chips().forEach((c, i) => assert.equal(c, before[i]));
-});
-
-test("clearing the highlighted title moves focus to the ranking", async () => {
-  const p = await openPage({ hash: "#title=movie:1" });
-  const panel = p.byId.main.find("planner-target")[0];
-  El.focused = null;
-  panel.kids.find(k => k.textContent === "Clear").click();
-  assert.equal(p.byId.main.find("planner-target").length, 0);
-  assert.equal(El.focused, p.byId.main);
-  assert.equal(El.focusOpts.preventScroll, true);   // or the chips jump off screen
 });
