@@ -21,8 +21,10 @@ them is the owner's call (an `owner-decision` issue).
   isn't in the brain's published data, so "weeks of watching" waits until it is.
 - **Freshness:** the page fails loud when the brain's data has no titles or no
   streaming providers, and says when the data is more than 8 days old.
-- **Prices:** recorded list prices from 2026-12-01 (source in `prices.json`).
-  `null` means not set: the service is still ranked but gets no value per dollar.
+- **Prices:** recorded list prices; the date and sources are in `prices.json`.
+  A `null` tier isn't offered or isn't set; with neither tier set, the service is
+  still ranked but gets no value per dollar. Prime Video is priced on its own,
+  without Prime.
   `mine` mirrors the brain's `MY_SERVICES` (Apple TV).
 - **Attribution:** the footer credits JustWatch via TMDb for availability.
 - **Family:** family bar, `#title=movie:550` opens the page with that title's
