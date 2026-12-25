@@ -175,12 +175,16 @@
     return h("section", { class: "fam-card planner-extra" }, details);
   }
 
+  // The chips are drawn once and only repainted: replacing the one just
+  // pressed would drop keyboard focus to the top of the page.
   function chipGroup(label, key, options) {
-    return h("div", { class: "planner-chips", role: "group", "aria-label": label },
-      options.map(([value, text]) => h("button", {
-        type: "button", class: "fam-chip", "aria-pressed": String(state[key] === value),
-        onclick: () => { state[key] = value; renderControls(); render(); },
-      }, text)));
+    const chips = options.map(([value, text]) => h("button", {
+      type: "button", class: "fam-chip",
+      onclick: () => { state[key] = value; paint(); render(); },
+    }, text));
+    const paint = () => chips.forEach((chip, i) => chip.setAttribute("aria-pressed", String(state[key] === options[i][0])));
+    paint();
+    return h("div", { class: "planner-chips", role: "group", "aria-label": label }, chips);
   }
 
   function renderControls() {

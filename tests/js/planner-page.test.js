@@ -14,11 +14,12 @@ const SCRIPTS = ["family.js", "planner-core.js", "planner.js"].map(f => new vm.S
 
 class El {
   constructor(tag) {
-    this.tagName = tag; this.kids = []; this.attrs = {}; this.className = "";
+    this.tagName = tag; this.kids = []; this.attrs = {}; this.className = ""; this.on = {};
     this.classList = { add: (c) => { this.className += ` ${c}`; } };
   }
   setAttribute(k, v) { this.attrs[k] = v; }
-  addEventListener() {}
+  addEventListener(type, fn) { this.on[type] = fn; }
+  click() { this.on.click(); }
   appendChild(k) { this.kids.push(k); return k; }
   insertBefore(k) { this.kids.unshift(k); return k; }
   replaceChildren(...ks) { this.kids = ks; }
@@ -63,6 +64,7 @@ async function openPage(opts) {
     store, fire,
     main: () => byId.main.textContent, subtitle: () => byId.subtitle.textContent,
     mine: () => byId.main.find("mine").map(c => c.find("planner-head")[0].kids[1].textContent),
+    chips: () => byId.controls.find("fam-chip"),
     failed: () => byId.main.find("planner-error").length === 1,
   };
 }
@@ -128,4 +130,17 @@ test("prices.json without a date is broken, not \"as of undefined\"", async () =
   const p = await openPage({ prices });
   assert.ok(p.failed());
   assert.match(p.main(), /as_of must be/);
+});
+
+test("a filter chip stays the same element when pressed, so it keeps keyboard focus", async () => {
+  const p = await openPage();
+  const before = p.chips();
+  const pressed = () => p.chips().filter(c => c.attrs["aria-pressed"] === "true").map(c => c.textContent);
+  assert.deepEqual(pressed(), ["Films and shows", "Ad-free price"]);
+  before.find(c => c.textContent === "Shows").click();
+  assert.deepEqual(pressed(), ["Shows", "Ad-free price"]);
+  assert.doesNotMatch(p.main(), /Alpha/);   // the ranking followed: Alpha is a film
+  before.find(c => c.textContent === "With-ads price").click();
+  assert.deepEqual(pressed(), ["Shows", "With-ads price"]);
+  p.chips().forEach((c, i) => assert.equal(c, before[i]));
 });
