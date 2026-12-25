@@ -245,7 +245,7 @@
     const x = BY_KEY.get(TARGET);
     const clear = h("a", { href: location.pathname, onclick: (e) => {
       e.preventDefault(); history.replaceState(null, "", location.pathname); TARGET = null; render();
-      document.getElementById("main").focus();   // the link just pressed is gone
+      document.getElementById("main").focus({ preventScroll: true });   // the link just pressed is gone
     } }, "Clear");
     if (!x) return h("p", { class: "fam-card target planner-target" }, "That title isn't in the brain's data. ", clear);
     const on = PlannerCore.servicesFor(x.title, PRICES);

@@ -20,7 +20,7 @@ class El {
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(type, fn) { this.on[type] = fn; }
   click() { this.on.click({ preventDefault() {} }); }
-  focus() { El.focused = this; }
+  focus(opts) { El.focused = this; El.focusOpts = opts; }
   appendChild(k) { this.kids.push(k); return k; }
   insertBefore(k) { this.kids.unshift(k); return k; }
   replaceChildren(...ks) { this.kids = ks; }
@@ -154,4 +154,5 @@ test("clearing the highlighted title moves focus to the ranking", async () => {
   panel.kids.find(k => k.textContent === "Clear").click();
   assert.equal(p.byId.main.find("planner-target").length, 0);
   assert.equal(El.focused, p.byId.main);
+  assert.equal(El.focusOpts.preventScroll, true);   // or the chips jump off screen
 });
